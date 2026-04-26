@@ -1,0 +1,154 @@
+package com.yuzubaby.app.ui.screen.record
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.yuzubaby.app.data.db.entity.BabyCareRecordEntity
+import com.yuzubaby.app.data.model.DiaperType
+import com.yuzubaby.app.data.model.FeedSide
+import com.yuzubaby.app.data.model.RecordType
+import com.yuzubaby.app.data.repository.RecordRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class RecordUiState(
+    val recordType: RecordType? = null,
+    val startTime: Long = System.currentTimeMillis(),
+    val endTime: Long? = null,
+    val note: String = "",
+    val amount: String = "",
+    val diaperType: DiaperType? = null,
+    val side: FeedSide? = null,
+    val isEditing: Boolean = false,
+    val existingRecordId: String? = null,
+    val isSaving: Boolean = false,
+    val saved: Boolean = false,
+    val deleted: Boolean = false,
+    val showDeleteDialog: Boolean = false
+)
+
+@HiltViewModel
+class RecordViewModel @Inject constructor(
+    private val recordRepository: RecordRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(RecordUiState())
+    val state: StateFlow<RecordUiState> = _state
+
+    fun loadRecord(recordId: String?) {
+        if (recordId == null) return
+        viewModelScope.launch {
+            val record = recordRepository.getById(recordId) ?: return@launch
+            _state.value = RecordUiState(
+                recordType = try { RecordType.fromName(record.type) } catch (_: Exception) { null },
+                startTime = record.startTime,
+                endTime = record.endTime,
+                note = record.note ?: "",
+                amount = record.amount?.let {
+                    if (it == it.toLong().toDouble()) it.toLong().toString() else it.toString()
+                } ?: "",
+                diaperType = record.diaperType?.let {
+                    try { DiaperType.valueOf(it) } catch (_: Exception) { null }
+                },
+                side = record.side?.let {
+                    try { FeedSide.valueOf(it) } catch (_: Exception) { null }
+                },
+                isEditing = true,
+                existingRecordId = record.id
+            )
+        }
+    }
+
+    fun setType(type: RecordType) {
+        _state.value = _state.value.copy(recordType = type)
+    }
+
+    fun setStartTime(millis: Long) {
+        _state.value = _state.value.copy(startTime = millis)
+    }
+
+    fun setEndTime(millis: Long) {
+        _state.value = _state.value.copy(endTime = millis)
+    }
+
+    fun setNote(text: String) {
+        _state.value = _state.value.copy(note = text)
+    }
+
+    fun setAmount(text: String) {
+        _state.value = _state.value.copy(amount = text)
+    }
+
+    fun setDiaperType(type: DiaperType?) {
+        _state.value = _state.value.copy(diaperType = type)
+    }
+
+    fun setSide(side: FeedSide?) {
+        _state.value = _state.value.copy(side = side)
+    }
+
+    fun save() {
+        val s = _state.value
+        val type = s.recordType ?: return
+
+        viewModelScope.launch {
+            _state.value = s.copy(isSaving = true)
+            val now = System.currentTimeMillis()
+            val amount = s.amount.toDoubleOrNull()
+
+            if (s.isEditing && s.existingRecordId != null) {
+                val existing = recordRepository.getById(s.existingRecordId) ?: return@launch
+                val updated = existing.copy(
+                    type = type.name,
+                    startTime = s.startTime,
+                    endTime = s.endTime,
+                    note = s.note.ifBlank { null },
+                    amount = amount,
+                    diaperType = s.diaperType?.name,
+                    side = s.side?.name,
+                    updatedAt = now
+                )
+                recordRepository.update(updated)
+            } else {
+                val record = BabyCareRecordEntity(
+                    id = java.util.UUID.randomUUID().toString(),
+                    type = type.name,
+                    startTime = s.startTime,
+                    endTime = s.endTime,
+                    note = s.note.ifBlank { null },
+                    amount = amount,
+                    diaperType = s.diaperType?.name,
+                    side = s.side?.name,
+                    createdAt = now,
+                    updatedAt = now
+                )
+                recordRepository.insert(record)
+            }
+
+            _state.value = _state.value.copy(isSaving = false, saved = true)
+        }
+    }
+
+    fun showDeleteConfirmation() {
+        _state.value = _state.value.copy(showDeleteDialog = true)
+    }
+
+    fun dismissDeleteDialog() {
+        _state.value = _state.value.copy(showDeleteDialog = false)
+    }
+
+    fun delete() {
+        val id = _state.value.existingRecordId ?: return
+        viewModelScope.launch {
+            val record = recordRepository.getById(id) ?: return@launch
+            recordRepository.delete(record)
+            _state.value = _state.value.copy(showDeleteDialog = false, deleted = true)
+        }
+    }
+
+    fun reset() {
+        _state.value = RecordUiState()
+    }
+}

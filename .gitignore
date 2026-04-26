@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/build/
+native/.gradle/
+native/build/
+native/app/build/
+native/app/.cxx/
+native/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Keystore (sensitive — do not commit)
+android_keystore
+
+# IDE
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# HBuilder/uni-app
+unpackage/
+

@@ -1,0 +1,27 @@
+{
+  "name": "yuzu-baby",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "柚子宝宝 - 宝宝照护记录 App",
+  "scripts": {
+    "dev": "uni build -p app --watch",
+    "build": "uni build -p app",
+    "dev:h5": "uni build -p h5 --watch",
+    "build:h5": "uni build -p h5"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-alpha-5000820260420001",
+    "@dcloudio/uni-app-plus": "3.0.0-alpha-5000820260420001",
+    "@dcloudio/uni-components": "3.0.0-alpha-5000820260420001",
+    "sass": "^1.99.0",
+    "vue": "3"
+  },
+  "devDependencies": {
+    "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5000820260420001",
+    "@types/node": "^20",
+    "typescript": "^5.3.0",
+    "vite": "5.2.8",
+    "vite-tsconfig-paths": "^6.1.1"
+  }
+}

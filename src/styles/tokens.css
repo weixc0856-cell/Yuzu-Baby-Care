@@ -1,0 +1,112 @@
+/* ============================================================
+   柚子日记 — Design Tokens（浅色模式默认值）
+   在 App.vue 中全局引入，作为 var(--xxx) 的默认值。
+   暗色模式由 dark-theme.scss 在 .dark 类下覆盖。
+   ============================================================ */
+
+:root, page {
+  /* ── 色彩系统 ── */
+  --sky-primary: #87CEEB;
+  --sky-primary-medium: #5AB9E8;
+  --sky-primary-dark: #2E9FD8;
+
+  --lavender-light: #DDA0DD;
+  --lavender-medium: #C68DD9;
+  --lavender-dark: #AF6FCE;
+
+  --pink-soft: #FFB6C1;
+  --pink-vibrant: #FF99B4;
+
+  --gold-bright: #FFD700;
+  --gold-muted: #FFC600;
+
+  /* ── 表面色 ── */
+  --surface: #f9f9f9;
+  --surface-dim: #dadada;
+  --surface-bright: #f9f9f9;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f3f3f3;
+  --surface-container: #eeeeee;
+  --surface-container-high: #e8e8e8;
+  --surface-container-highest: #e2e2e2;
+  --on-surface: #1a1c1c;
+  --on-surface-variant: #3f484c;
+  --inverse-surface: #2f3131;
+  --inverse-on-surface: #f1f1f1;
+  --surface-variant: #e2e2e2;
+  --surface-gray: #F5F5F5;
+  --surface-tint: #0c6780;
+
+  /* ── 背景 ── */
+  --background: #f9f9f9;
+  --on-background: #1a1c1c;
+
+  /* ── 文字色 ── */
+  --text-main: #333333;
+  --text-muted: #666666;
+  --text-placeholder: #999999;
+  --text-white: #ffffff;
+
+  /* ── 轮廓/边框 ── */
+  --outline: #6f787d;
+  --outline-variant: #bfc8cd;
+  --border-gray: #E8E8E8;
+
+  /* ── 语义色 ── */
+  --success: #4CAF50;
+  --warning: #FF9800;
+  --danger: #F44336;
+  --error: #ba1a1a;
+  --error-container: #ffdad6;
+  --on-error: #ffffff;
+  --on-error-container: #93000a;
+
+  /* ── 新版阴影系统（三层柔和阴影，参考 Airbnb 风格）── */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04), 0 2px 6px rgba(0, 0, 0, 0.04), 0 4px 8px rgba(0, 0, 0, 0.06);
+  --shadow-base: 0 2px 6px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.05), 0 8px 16px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.05), 0 8px 24px rgba(0, 0, 0, 0.08), 0 16px 32px rgba(0, 0, 0, 0.10);
+
+  /* ── 毛玻璃 ── */
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.5);
+
+  /* ── 心情颜色 ── */
+  --mood-happy: #FFB6C1;
+  --mood-touched: #DDA0DD;
+  --mood-tired: #87CEEB;
+  --mood-amazed: #FFD700;
+  --mood-normal: #C0C0C0;
+
+  /* ── 新版卡片装饰色 ── */
+  --card-blue-bg: rgba(135, 206, 235, 0.06);
+  --card-pink-bg: rgba(255, 182, 193, 0.06);
+  --card-lavender-bg: rgba(221, 160, 221, 0.06);
+  --card-gold-bg: rgba(255, 215, 0, 0.06);
+
+  /* ── 间距系统 ── */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-base: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-xxl: 48px;
+
+  /* ── 圆角系统 ── */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-xxl: 24px;
+  --radius-full: 9999px;
+
+  /* ── 排版（统一字号 token，均受 --font-scale 控制）── */
+  --font-h1: calc(var(--font-scale, 1) * 28px);       /* 页面主标题 */
+  --font-h2: calc(var(--font-scale, 1) * 24px);       /* 页面标题 */
+  --font-h3: calc(var(--font-scale, 1) * 20px);       /* 区块标题 */
+  --font-h4: calc(var(--font-scale, 1) * 18px);       /* 子区块标题 */
+  --font-body-lg: calc(var(--font-scale, 1) * 16px);  /* 较大正文 */
+  --font-body: calc(var(--font-scale, 1) * 14px);     /* 标准正文 */
+  --font-caption: calc(var(--font-scale, 1) * 12px);  /* 辅助文字 */
+  --font-tiny: calc(var(--font-scale, 1) * 10px);     /* 极小文字 */
+}

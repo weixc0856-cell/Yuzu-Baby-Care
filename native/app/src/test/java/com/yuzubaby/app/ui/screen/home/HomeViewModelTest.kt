@@ -2,6 +2,8 @@ package com.yuzubaby.app.ui.screen.home
 
 import com.yuzubaby.app.data.db.entity.BabyCareRecordEntity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeViewModelTest {
@@ -70,6 +72,48 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun computeLastFeedAgoText_no_feed_returns_null() {
+        val records = listOf(record("1", "DIAPER"), record("2", "BATH"))
+        assertNull(HomeViewModel.computeLastFeedAgoText(records))
+    }
+
+    @Test
+    fun computeLastFeedAgoText_recent_feed_shows_minutes() {
+        val feedTime = System.currentTimeMillis() - 5 * 60 * 1000 // 5 min ago
+        val records = listOf(record("1", "FEED", startTime = feedTime))
+        val result = HomeViewModel.computeLastFeedAgoText(records)
+        assertTrue(result != null && result.contains("min"))
+    }
+
+    @Test
+    fun computeLastFeedAgoText_older_feed_shows_hours() {
+        val feedTime = System.currentTimeMillis() - 3 * 60 * 60 * 1000L // 3h ago
+        val records = listOf(record("1", "FEED", startTime = feedTime))
+        val result = HomeViewModel.computeLastFeedAgoText(records)
+        assertTrue(result != null && result.contains("3h"))
+    }
+
+    @Test
+    fun computeLastFeedAgoText_includes_bottle() {
+        val bottleTime = System.currentTimeMillis() - 10 * 60 * 1000 // 10 min ago
+        val records = listOf(record("1", "BOTTLE", startTime = bottleTime))
+        val result = HomeViewModel.computeLastFeedAgoText(records)
+        assertTrue(result != null && result.contains("min"))
+    }
+
+    @Test
+    fun computeLastFeedAgoText_uses_latest_record() {
+        val oldFeed = System.currentTimeMillis() - 60 * 60 * 1000 // 1h ago
+        val recentBottle = System.currentTimeMillis() - 5 * 60 * 1000 // 5 min ago
+        val records = listOf(
+            record("1", "FEED", startTime = oldFeed),
+            record("2", "BOTTLE", startTime = recentBottle)
+        )
+        val result = HomeViewModel.computeLastFeedAgoText(records)
+        assertTrue(result != null && result.contains("min"))
+    }
+
+    @Test
     fun computeDailyStats_bottle_without_amount_still_counts() {
         val records = listOf(
             record("1", "BOTTLE") // amount is null
@@ -83,13 +127,14 @@ class HomeViewModelTest {
         private fun record(
             id: String,
             type: String,
-            amount: Double? = null
+            amount: Double? = null,
+            startTime: Long = System.currentTimeMillis()
         ): BabyCareRecordEntity {
             val now = System.currentTimeMillis()
             return BabyCareRecordEntity(
                 id = id,
                 type = type,
-                startTime = now,
+                startTime = startTime,
                 createdAt = now,
                 updatedAt = now,
                 amount = amount

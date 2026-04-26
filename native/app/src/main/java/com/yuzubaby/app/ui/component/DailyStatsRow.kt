@@ -53,7 +53,7 @@ fun DailyStatsRow(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 10.dp),
+                        .padding(top = 8.dp, bottom = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(text = stat.emoji, style = MaterialTheme.typography.titleMedium)

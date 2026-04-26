@@ -191,7 +191,7 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     items(state.records, key = { it.id }) { record ->
-                        val recordType = com.yuzubaby.app.data.model.RecordType.fromName(record.type)
+                        val recordType = RecordType.fromName(record.type)
                         RecordListItem(
                             type = record.type,
                             startTime = record.startTime,

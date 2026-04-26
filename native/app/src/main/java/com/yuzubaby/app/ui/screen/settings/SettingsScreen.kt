@@ -129,6 +129,16 @@ fun SettingsScreen(
                 Text("保存宝宝信息")
             }
 
+            // Save error
+            state.saveError?.let { error ->
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+            }
+
             // Dark mode
             SectionTitle("显示")
 

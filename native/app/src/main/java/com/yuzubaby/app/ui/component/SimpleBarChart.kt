@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -28,6 +29,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.yuzubaby.app.data.model.RecordType
+import com.yuzubaby.app.ui.component.composeColor
 import com.yuzubaby.app.ui.screen.stats.DailyAggregate
 import kotlin.math.ceil
 import kotlin.math.max
@@ -40,9 +43,9 @@ data class ChartMetric(
 )
 
 private val defaultMetrics = listOf(
-    ChartMetric("喂奶", Color(0xFFFFB5C2), { it.feedCount.toDouble() }),
-    ChartMetric("尿布", Color(0xFFB5FFC8), { it.diaperCount.toDouble() }),
-    ChartMetric("睡眠", Color(0xFFD5B5FF), { it.sleepHours })
+    ChartMetric("喂奶", RecordType.FEED.composeColor, { it.feedCount.toDouble() }),
+    ChartMetric("尿布", RecordType.DIAPER.composeColor, { it.diaperCount.toDouble() }),
+    ChartMetric("睡眠", RecordType.SLEEP.composeColor, { it.sleepHours })
 )
 
 @Composable
@@ -56,6 +59,15 @@ fun SimpleBarChart(
     val textColor = MaterialTheme.colorScheme.onSurfaceVariant
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val density = LocalDensity.current
+
+    val labelPaint = remember(textColor, density) {
+        Paint().apply {
+            color = textColor.toArgb()
+            textSize = 10f * density.density
+            textAlign = Paint.Align.RIGHT
+            isAntiAlias = true
+        }
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -84,13 +96,6 @@ fun SimpleBarChart(
                 gridMax <= 5f -> 2f
                 gridMax <= 10f -> 5f
                 else -> (gridMax / 4f).let { ceil(it / 5f) * 5f }
-            }
-
-            val labelPaint = Paint().apply {
-                color = textColor.toArgb()
-                textSize = 10f * density.density
-                textAlign = Paint.Align.RIGHT
-                isAntiAlias = true
             }
 
             // Grid lines and Y-axis labels

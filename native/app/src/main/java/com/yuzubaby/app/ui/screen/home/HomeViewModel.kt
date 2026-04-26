@@ -67,7 +67,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private val _snackbarEvent = MutableSharedFlow<SnackbarEvent>(extraBufferCapacity = 1)
+    private val _snackbarEvent = MutableSharedFlow<SnackbarEvent>(extraBufferCapacity = 3)
     val snackbarEvent: Flow<SnackbarEvent> = _snackbarEvent.asSharedFlow()
 
     private val _fabSheetVisible = MutableStateFlow(false)
@@ -203,14 +203,10 @@ class HomeViewModel @Inject constructor(
         }
 
         fun computeLastFeedAgoText(records: List<BabyCareRecordEntity>): String? {
-            val feeds = records.filter { it.type == RecordType.FEED.name }
-                .sortedByDescending { it.startTime }
-            val lastFeed = feeds.firstOrNull() ?: return null
+            val lastFeed = records.filter { it.type == RecordType.FEED.name || it.type == RecordType.BOTTLE.name }
+                .maxByOrNull { it.startTime } ?: return null
 
-            val now = Instant.now()
-            val feedTime = Instant.ofEpochMilli(lastFeed.startTime)
-                .atZone(ZoneId.systemDefault()).toLocalDateTime()
-            val duration = Duration.between(feedTime, now.atZone(ZoneId.systemDefault()).toLocalDateTime())
+            val duration = Duration.between(Instant.ofEpochMilli(lastFeed.startTime), Instant.now())
 
             val hours = duration.toHours()
             val minutes = duration.toMinutes() % 60

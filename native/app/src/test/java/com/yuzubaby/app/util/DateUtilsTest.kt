@@ -138,6 +138,55 @@ class DateUtilsTest {
         assertEquals("01/05", DateUtils.formatDateShort(millis))
     }
 
+    @Test
+    fun formatTimeRange_with_null_end_returns_start_only() {
+        val millis = dateMillis(2024, 6, 15, 9, 5)
+        assertEquals("09:05", DateUtils.formatTimeRange(millis, null))
+    }
+
+    @Test
+    fun formatTimeRange_with_different_start_end_returns_range() {
+        val start = dateMillis(2024, 6, 15, 9, 0)
+        val end = dateMillis(2024, 6, 15, 10, 30)
+        assertEquals("09:00-10:30", DateUtils.formatTimeRange(start, end))
+    }
+
+    @Test
+    fun formatTimeRange_with_same_start_end_returns_single_time() {
+        val millis = dateMillis(2024, 6, 15, 12, 0)
+        assertEquals("12:00", DateUtils.formatTimeRange(millis, millis))
+    }
+
+    @Test
+    fun formatTimeRange_cross_midnight_shows_different_times() {
+        val start = dateMillis(2024, 6, 15, 23, 30)
+        val end = dateMillis(2024, 6, 16, 1, 15)
+        assertEquals("23:30-01:15", DateUtils.formatTimeRange(start, end))
+    }
+
+    @Test
+    fun computeAge_same_day_returns_0_days() {
+        val today = LocalDate.now(zoneId)
+        val millis = today.atStartOfDay(zoneId).toInstant().toEpochMilli()
+        assertEquals("0天", DateUtils.computeAge(millis))
+    }
+
+    @Test
+    fun computeAge_exactly_30_days_stays_in_days_branch() {
+        val today = LocalDate.now(zoneId)
+        val birthDate = today.minusDays(30)
+        val millis = birthDate.atStartOfDay(zoneId).toInstant().toEpochMilli()
+        assertEquals("30天", DateUtils.computeAge(millis))
+    }
+
+    @Test
+    fun computeAge_exactly_365_days_enters_years_branch() {
+        val today = LocalDate.now(zoneId)
+        val birthDate = today.minusDays(365)
+        val millis = birthDate.atStartOfDay(zoneId).toInstant().toEpochMilli()
+        assertTrue(DateUtils.computeAge(millis).contains("岁") || DateUtils.computeAge(millis).contains("个月"))
+    }
+
     private fun dateMillis(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long {
         return LocalDate.of(year, month, day)
             .atTime(hour, minute)

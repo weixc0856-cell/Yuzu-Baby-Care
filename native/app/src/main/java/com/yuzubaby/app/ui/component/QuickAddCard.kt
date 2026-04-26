@@ -31,7 +31,7 @@ fun QuickAddCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(1.5f)
+            .aspectRatio(1.2f)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(

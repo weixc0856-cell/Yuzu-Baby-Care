@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private const val MILLIS_PER_HOUR = 3_600_000L
+
 data class RecordUiState(
     val recordType: RecordType? = null,
     val startTime: Long = System.currentTimeMillis(),
@@ -43,7 +45,7 @@ class RecordViewModel @Inject constructor(
         viewModelScope.launch {
             val record = recordRepository.getById(recordId) ?: return@launch
             _state.value = RecordUiState(
-                recordType = try { RecordType.fromName(record.type) } catch (_: Exception) { null },
+                recordType = RecordType.fromName(record.type),
                 startTime = record.startTime,
                 endTime = record.endTime,
                 note = record.note ?: "",
@@ -66,20 +68,25 @@ class RecordViewModel @Inject constructor(
         _state.value = _state.value.copy(recordType = type)
     }
 
+    // Format sleep hours, showing whole number for exact hours or 1 decimal otherwise
+    private fun formatSleepHours(hours: Double): String {
+        val rounded = Math.round(hours * 10) / 10.0
+        return if (rounded == rounded.toLong().toDouble())
+            rounded.toLong().toString()
+        else
+            String.format("%.1f", rounded)
+    }
+
     fun setStartTime(millis: Long) {
         val current = _state.value
         val updated = current.copy(startTime = millis)
         _state.value = if (current.recordType == RecordType.SLEEP) {
             val hours = current.amount.toDoubleOrNull()
             if (hours != null && hours > 0) {
-                updated.copy(endTime = millis + (hours * 3600000).toLong())
+                updated.copy(endTime = millis + (hours * MILLIS_PER_HOUR).toLong())
             } else if (current.endTime != null && current.endTime > millis) {
-                val diffHours = (current.endTime - millis) / 3600000.0
-                val formatted = if (diffHours == diffHours.toLong().toDouble())
-                    diffHours.toLong().toString()
-                else
-                    String.format("%.1f", diffHours)
-                updated.copy(amount = formatted)
+                val diffHours = (current.endTime - millis) / MILLIS_PER_HOUR.toDouble()
+                updated.copy(amount = formatSleepHours(diffHours))
             } else updated
         } else updated
     }
@@ -88,12 +95,8 @@ class RecordViewModel @Inject constructor(
         val current = _state.value
         val updated = current.copy(endTime = millis)
         _state.value = if (current.recordType == RecordType.SLEEP && millis > current.startTime) {
-            val diffHours = (millis - current.startTime) / 3600000.0
-            val formatted = if (diffHours == diffHours.toLong().toDouble())
-                diffHours.toLong().toString()
-            else
-                String.format("%.1f", diffHours)
-            updated.copy(amount = formatted)
+            val diffHours = (millis - current.startTime) / MILLIS_PER_HOUR.toDouble()
+            updated.copy(amount = formatSleepHours(diffHours))
         } else updated
     }
 
@@ -107,7 +110,7 @@ class RecordViewModel @Inject constructor(
         _state.value = if (current.recordType == RecordType.SLEEP) {
             val hours = text.toDoubleOrNull()
             if (hours != null && hours > 0) {
-                updated.copy(endTime = current.startTime + (hours * 3600000).toLong())
+                updated.copy(endTime = current.startTime + (hours * MILLIS_PER_HOUR).toLong())
             } else updated
         } else updated
     }

@@ -18,6 +18,7 @@ import androidx.navigation.NavController
 import com.yuzubaby.app.data.model.DiaperType
 import com.yuzubaby.app.data.model.FeedSide
 import com.yuzubaby.app.data.model.RecordType
+import com.yuzubaby.app.ui.NavRoute
 import com.yuzubaby.app.ui.component.AmountInputField
 import com.yuzubaby.app.ui.component.ConfirmDeleteDialog
 import com.yuzubaby.app.ui.component.DateTimePickerButton
@@ -49,7 +50,7 @@ fun RecordScreen(
     LaunchedEffect(shouldGoBack) {
         if (shouldGoBack) {
             try {
-                navController.popBackStack("home", inclusive = false)
+                navController.popBackStack(NavRoute.Home.route, inclusive = false)
             } catch (_: Exception) {
                 // navigation might fail during rapid state changes
             }

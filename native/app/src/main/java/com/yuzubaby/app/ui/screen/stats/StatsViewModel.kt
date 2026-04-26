@@ -3,6 +3,7 @@ package com.yuzubaby.app.ui.screen.stats
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yuzubaby.app.data.db.entity.BabyCareRecordEntity
+import com.yuzubaby.app.data.model.RecordType
 import com.yuzubaby.app.data.repository.RecordRepository
 import com.yuzubaby.app.util.DateUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -171,14 +172,9 @@ class StatsViewModel @Inject constructor(
             aggregateDay(date, dayRecords, zoneId)
         }
 
-        val totalRecords = allRecords.filter {
-            val date = Instant.ofEpochMilli(it.startTime).atZone(zoneId).toLocalDate()
-            date >= weekStart && date < weekEnd
-        }
-
         _state.value = StatsUiState(
             selectedDate = weekStartMillis,
-            records = totalRecords,
+            records = allRecords,
             isToday = weekStart <= LocalDate.now(zoneId) && LocalDate.now(zoneId) < weekEnd,
             feedCount = weeklyData.sumOf { it.feedCount },
             diaperCount = weeklyData.sumOf { it.diaperCount },
@@ -246,13 +242,13 @@ class StatsViewModel @Inject constructor(
 
         for (r in records) {
             when (r.type) {
-                "FEED" -> feed++
-                "BOTTLE" -> { bottle++; r.amount?.let { bottleAmt += it } }
-                "DIAPER" -> diaper++
-                "SLEEP" -> r.amount?.let { sleep += it }
-                "BATH" -> bath++
-                "PUMP" -> pump++
-                "MEDICINE" -> medicine++
+                RecordType.FEED.name -> feed++
+                RecordType.BOTTLE.name -> { bottle++; r.amount?.let { bottleAmt += it } }
+                RecordType.DIAPER.name -> diaper++
+                RecordType.SLEEP.name -> r.amount?.let { sleep += it }
+                RecordType.BATH.name -> bath++
+                RecordType.PUMP.name -> pump++
+                RecordType.MEDICINE.name -> medicine++
             }
         }
 

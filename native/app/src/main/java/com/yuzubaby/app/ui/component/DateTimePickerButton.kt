@@ -20,7 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimeInput
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -36,7 +36,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,7 +87,6 @@ fun DateTimePickerButton(
 
     // Date picker dialog
     if (showDatePicker) {
-        val zoneId = ZoneId.systemDefault()
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = millis
         )
@@ -149,7 +147,7 @@ fun DateTimePickerButton(
                 }
             }
         ) {
-            TimePicker(state = timePickerState)
+            TimeInput(state = timePickerState)
         }
     }
 }

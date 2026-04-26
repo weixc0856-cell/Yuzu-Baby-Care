@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -22,7 +23,8 @@ import androidx.compose.ui.unit.dp
 data class StatItem(
     val label: String,
     val value: String,
-    val emoji: String
+    val emoji: String,
+    val tintColor: Color? = null
 )
 
 @Composable
@@ -41,7 +43,10 @@ fun DailyStatsRow(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    containerColor = if (stat.tintColor != null)
+                        stat.tintColor.copy(alpha = 0.15f)
+                    else
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
@@ -57,7 +62,7 @@ fun DailyStatsRow(
                         text = stat.value,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = stat.tintColor ?: MaterialTheme.colorScheme.primary
                     )
                     Text(
                         text = stat.label,

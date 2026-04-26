@@ -67,11 +67,34 @@ class RecordViewModel @Inject constructor(
     }
 
     fun setStartTime(millis: Long) {
-        _state.value = _state.value.copy(startTime = millis)
+        val current = _state.value
+        val updated = current.copy(startTime = millis)
+        _state.value = if (current.recordType == RecordType.SLEEP) {
+            val hours = current.amount.toDoubleOrNull()
+            if (hours != null && hours > 0) {
+                updated.copy(endTime = millis + (hours * 3600000).toLong())
+            } else if (current.endTime != null && current.endTime > millis) {
+                val diffHours = (current.endTime - millis) / 3600000.0
+                val formatted = if (diffHours == diffHours.toLong().toDouble())
+                    diffHours.toLong().toString()
+                else
+                    String.format("%.1f", diffHours)
+                updated.copy(amount = formatted)
+            } else updated
+        } else updated
     }
 
     fun setEndTime(millis: Long) {
-        _state.value = _state.value.copy(endTime = millis)
+        val current = _state.value
+        val updated = current.copy(endTime = millis)
+        _state.value = if (current.recordType == RecordType.SLEEP && millis > current.startTime) {
+            val diffHours = (millis - current.startTime) / 3600000.0
+            val formatted = if (diffHours == diffHours.toLong().toDouble())
+                diffHours.toLong().toString()
+            else
+                String.format("%.1f", diffHours)
+            updated.copy(amount = formatted)
+        } else updated
     }
 
     fun setNote(text: String) {
@@ -79,7 +102,14 @@ class RecordViewModel @Inject constructor(
     }
 
     fun setAmount(text: String) {
-        _state.value = _state.value.copy(amount = text)
+        val current = _state.value
+        val updated = current.copy(amount = text)
+        _state.value = if (current.recordType == RecordType.SLEEP) {
+            val hours = text.toDoubleOrNull()
+            if (hours != null && hours > 0) {
+                updated.copy(endTime = current.startTime + (hours * 3600000).toLong())
+            } else updated
+        } else updated
     }
 
     fun setDiaperType(type: DiaperType?) {
@@ -99,6 +129,12 @@ class RecordViewModel @Inject constructor(
             try {
                 val now = System.currentTimeMillis()
                 val amount = s.amount.toDoubleOrNull()
+
+                // Validate end time > start time
+                if (s.endTime != null && s.endTime <= s.startTime) {
+                    _state.value = _state.value.copy(isSaving = false, saveError = "结束时间必须晚于开始时间")
+                    return@launch
+                }
 
                 if (s.isEditing && s.existingRecordId != null) {
                     val existing = recordRepository.getById(s.existingRecordId) ?: return@launch
@@ -151,9 +187,13 @@ class RecordViewModel @Inject constructor(
     fun delete() {
         val id = _state.value.existingRecordId ?: return
         viewModelScope.launch {
-            val record = recordRepository.getById(id) ?: return@launch
-            recordRepository.delete(record)
-            _state.value = _state.value.copy(showDeleteDialog = false, deleted = true)
+            try {
+                val record = recordRepository.getById(id) ?: return@launch
+                recordRepository.delete(record)
+                _state.value = _state.value.copy(showDeleteDialog = false, deleted = true)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(showDeleteDialog = false, saveError = "删除失败: ${e.message}")
+            }
         }
     }
 

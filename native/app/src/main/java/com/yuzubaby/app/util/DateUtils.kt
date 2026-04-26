@@ -38,6 +38,13 @@ object DateUtils {
         return localTime.format(DateTimeFormatter.ofPattern("HH:mm"))
     }
 
+    fun formatTimeRange(startMillis: Long, endMillis: Long?): String {
+        val start = formatTime(startMillis)
+        if (endMillis == null) return start
+        val end = formatTime(endMillis)
+        return if (start == end) start else "$start-$end"
+    }
+
     fun formatDate(millis: Long): String {
         val localDate = Instant.ofEpochMilli(millis).atZone(zoneId).toLocalDate()
         return localDate.format(DateTimeFormatter.ofPattern("M月d日"))

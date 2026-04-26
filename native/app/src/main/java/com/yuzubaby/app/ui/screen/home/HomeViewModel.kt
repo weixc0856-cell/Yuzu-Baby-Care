@@ -11,15 +11,18 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
+import java.time.Duration
+import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -42,7 +45,13 @@ data class HomeUiState(
     val records: List<BabyCareRecordEntity> = emptyList(),
     val stats: DailyStats = DailyStats(),
     val showDeleteDialog: Boolean = false,
-    val recordToDelete: BabyCareRecordEntity? = null
+    val recordToDelete: BabyCareRecordEntity? = null,
+    val lastFeedAgoText: String? = null
+)
+
+data class SnackbarEvent(
+    val message: String,
+    val recordId: String
 )
 
 @HiltViewModel
@@ -54,9 +63,15 @@ class HomeViewModel @Inject constructor(
     private val timeTick: Flow<Unit> = flow {
         while (true) {
             emit(Unit)
-            delay(60_000L) // recheck date every minute for cross-midnight
+            delay(60_000L)
         }
     }
+
+    private val _snackbarEvent = MutableSharedFlow<SnackbarEvent>(extraBufferCapacity = 1)
+    val snackbarEvent: Flow<SnackbarEvent> = _snackbarEvent.asSharedFlow()
+
+    private val _fabSheetVisible = MutableStateFlow(false)
+    val fabSheetVisible: StateFlow<Boolean> = _fabSheetVisible
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<HomeUiState> = combine(
@@ -77,7 +92,8 @@ class HomeViewModel @Inject constructor(
                         babyBirthDate = birthDate,
                         todayDate = DateUtils.formatFullDate(System.currentTimeMillis()),
                         records = records,
-                        stats = stats
+                        stats = stats,
+                        lastFeedAgoText = computeLastFeedAgoText(records)
                     )
                 }
             }
@@ -98,7 +114,30 @@ class HomeViewModel @Inject constructor(
                 updatedAt = now
             )
             recordRepository.insert(record)
+            _snackbarEvent.tryEmit(
+                SnackbarEvent(
+                    message = "${type.label} 已记录",
+                    recordId = record.id
+                )
+            )
         }
+    }
+
+    fun undoQuickAdd(recordId: String) {
+        viewModelScope.launch {
+            val record = recordRepository.getById(recordId)
+            if (record != null) {
+                recordRepository.delete(record)
+            }
+        }
+    }
+
+    fun showFabSheet() {
+        _fabSheetVisible.value = true
+    }
+
+    fun hideFabSheet() {
+        _fabSheetVisible.value = false
     }
 
     fun showDeleteConfirmation(record: BabyCareRecordEntity) {
@@ -161,6 +200,26 @@ class HomeViewModel @Inject constructor(
                 pumpCount = pump,
                 medicineCount = medicine
             )
+        }
+
+        fun computeLastFeedAgoText(records: List<BabyCareRecordEntity>): String? {
+            val feeds = records.filter { it.type == RecordType.FEED.name }
+                .sortedByDescending { it.startTime }
+            val lastFeed = feeds.firstOrNull() ?: return null
+
+            val now = Instant.now()
+            val feedTime = Instant.ofEpochMilli(lastFeed.startTime)
+                .atZone(ZoneId.systemDefault()).toLocalDateTime()
+            val duration = Duration.between(feedTime, now.atZone(ZoneId.systemDefault()).toLocalDateTime())
+
+            val hours = duration.toHours()
+            val minutes = duration.toMinutes() % 60
+
+            return when {
+                hours >= 2 -> "距离上次喂奶 ${hours}h"
+                hours >= 1 -> "距离上次喂奶 ${hours}h${minutes}min"
+                else -> "距离上次喂奶 ${minutes}min"
+            }
         }
     }
 }

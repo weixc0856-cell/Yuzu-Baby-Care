@@ -33,6 +33,12 @@ interface BabyCareRecordDao {
     """)
     suspend fun getRecordsByMonth(startOfMonth: Long, endOfMonth: Long): List<BabyCareRecordEntity>
 
+    @Query("""
+        SELECT * FROM baby_care_records
+        WHERE startTime >= :startTime AND startTime < :endTime
+        ORDER BY startTime ASC
+    """)
+    suspend fun getRecordsByTimeRange(startTime: Long, endTime: Long): List<BabyCareRecordEntity>
     @Query("SELECT * FROM baby_care_records WHERE id = :id")
     suspend fun getById(id: String): BabyCareRecordEntity?
 

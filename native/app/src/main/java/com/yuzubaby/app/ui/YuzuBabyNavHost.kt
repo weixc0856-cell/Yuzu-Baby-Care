@@ -39,7 +39,7 @@ sealed class NavRoute(
     val icon: ImageVector
 ) {
     data object Home : NavRoute("home", "首页", Icons.Default.Home)
-    data object Record : NavRoute("record?recordId={recordId}", "记录", Icons.Default.AddCircle) {
+    data object Record : NavRoute("record?recordId={recordId}", "", Icons.Default.AddCircle) {
         fun createRoute(recordId: String? = null): String =
             if (recordId != null) "record?recordId=$recordId" else "record"
     }
@@ -47,7 +47,7 @@ sealed class NavRoute(
     data object Settings : NavRoute("settings", "设置", Icons.Default.Settings)
 
     companion object {
-        val bottomNavItems = listOf(Home, Stats, Record, Settings)
+        val bottomNavItems = listOf(Home, Stats, Settings)
     }
 }
 
@@ -80,11 +80,7 @@ fun YuzuBabyNavHost(navController: NavHostController) {
                         },
                         selected = selected,
                         onClick = {
-                            val targetRoute = when (screen) {
-                                is NavRoute.Record -> NavRoute.Record.createRoute()
-                                else -> screen.route
-                            }
-                            navController.navigate(targetRoute) {
+                            navController.navigate(screen.route) {
                                 popUpTo(navController.graph.findStartDestination().id) {
                                     saveState = true
                                 }

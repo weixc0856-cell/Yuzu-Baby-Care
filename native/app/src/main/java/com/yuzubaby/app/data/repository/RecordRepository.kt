@@ -19,6 +19,9 @@ class RecordRepository @Inject constructor(
     suspend fun getRecordsByMonth(startOfMonth: Long, endOfMonth: Long): List<BabyCareRecordEntity> =
         dao.getRecordsByMonth(startOfMonth, endOfMonth)
 
+    suspend fun getRecordsByTimeRange(startTime: Long, endTime: Long): List<BabyCareRecordEntity> =
+        dao.getRecordsByTimeRange(startTime, endTime)
+
     suspend fun getById(id: String): BabyCareRecordEntity? =
         dao.getById(id)
 

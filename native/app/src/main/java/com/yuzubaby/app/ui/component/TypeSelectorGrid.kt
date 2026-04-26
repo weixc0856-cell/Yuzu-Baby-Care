@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.yuzubaby.app.data.model.RecordType
+import com.yuzubaby.app.ui.component.composeColor
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,6 +44,7 @@ fun TypeSelectorGrid(
             ) {
                 for (type in row) {
                     val isSelected = type == selectedType
+                    val typeColor = type.composeColor
                     Card(
                         modifier = Modifier
                             .weight(1f)
@@ -50,9 +52,9 @@ fun TypeSelectorGrid(
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (isSelected)
-                                MaterialTheme.colorScheme.primary
+                                typeColor
                             else
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                                typeColor.copy(alpha = 0.2f)
                         ),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         onClick = { onTypeSelected(type) }

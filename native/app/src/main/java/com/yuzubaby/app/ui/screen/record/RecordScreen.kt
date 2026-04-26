@@ -44,13 +44,15 @@ fun RecordScreen(
         }
     }
 
-    LaunchedEffect(state.saved, state.deleted) {
-        try {
-            if (state.saved || state.deleted) {
-                navController.popBackStack()
+    // Unified back-navigation trigger (single key to avoid double-pop race)
+    val shouldGoBack = state.saved || state.deleted
+    LaunchedEffect(shouldGoBack) {
+        if (shouldGoBack) {
+            try {
+                navController.popBackStack("home", inclusive = false)
+            } catch (_: Exception) {
+                // navigation might fail during rapid state changes
             }
-        } catch (_: Exception) {
-            // navigation might fail during rapid state changes
         }
     }
 

@@ -1,12 +1,13 @@
 package com.yuzubaby.app.ui.screen.settings
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import android.content.Context
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yuzubaby.app.data.repository.RecordRepository
 import com.yuzubaby.app.data.repository.SettingsRepository
 import com.yuzubaby.app.util.DateUtils
 import com.yuzubaby.app.util.ExportUtils
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,19 +19,19 @@ data class SettingsUiState(
     val babyName: String = "宝宝",
     val birthDate: Long? = null,
     val darkMode: String = "system", // "system", "on", "off"
-    val exportJson: String? = null,
     val showClearDialog: Boolean = false,
     val clearDone: Boolean = false,
     val exportDone: Boolean = false,
-    val showClearDoneSnackbar: Boolean = false
+    val showClearDoneSnackbar: Boolean = false,
+    val saveError: String? = null
 )
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    application: Application,
+    @ApplicationContext private val appContext: Context,
     private val settingsRepository: SettingsRepository,
     private val recordRepository: RecordRepository
-) : AndroidViewModel(application) {
+) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state
@@ -58,11 +59,20 @@ class SettingsViewModel @Inject constructor(
 
     fun saveBabyInfo() {
         viewModelScope.launch {
-            settingsRepository.saveBabyInfo(
-                name = _state.value.babyName,
-                birthDate = _state.value.birthDate
-            )
+            try {
+                settingsRepository.saveBabyInfo(
+                    name = _state.value.babyName,
+                    birthDate = _state.value.birthDate
+                )
+                _state.value = _state.value.copy(saveError = null)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(saveError = e.message ?: "保存失败")
+            }
         }
+    }
+
+    fun clearSaveError() {
+        _state.value = _state.value.copy(saveError = null)
     }
 
     fun setDarkMode(mode: String) {
@@ -80,7 +90,7 @@ class SettingsViewModel @Inject constructor(
             )
             val records = recordRepository.getAllRecords()
             val json = ExportUtils.buildExportJson(babyInfo, records)
-            ExportUtils.copyToClipboard(getApplication(), json)
+            ExportUtils.copyToClipboard(appContext, json)
             _state.value = _state.value.copy(exportDone = true)
         }
     }

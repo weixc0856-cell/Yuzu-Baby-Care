@@ -8,12 +8,15 @@ import com.yuzubaby.app.data.repository.RecordRepository
 import com.yuzubaby.app.data.repository.SettingsRepository
 import com.yuzubaby.app.util.DateUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -48,16 +51,23 @@ class HomeViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
-    private val todayStart = DateUtils.startOfDayMillis(System.currentTimeMillis())
-    private val todayEnd = DateUtils.endOfDayMillis(System.currentTimeMillis())
+    private val timeTick: Flow<Unit> = flow {
+        while (true) {
+            emit(Unit)
+            delay(60_000L) // recheck date every minute for cross-midnight
+        }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<HomeUiState> = combine(
         settingsRepository.babyName,
-        settingsRepository.birthDate
-    ) { name, birthDate ->
+        settingsRepository.birthDate,
+        timeTick
+    ) { name, birthDate, _ ->
         Pair(name, birthDate)
     }.flatMapLatest { (name, birthDate) ->
+        val todayStart = DateUtils.startOfDayMillis(System.currentTimeMillis())
+        val todayEnd = DateUtils.endOfDayMillis(System.currentTimeMillis())
         recordRepository.getRecordsByDayFlow(todayStart, todayEnd)
             .let { recordsFlow ->
                 combine(recordsFlow, settingsRepository.babyName, settingsRepository.birthDate) { records, _, _ ->

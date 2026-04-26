@@ -6,8 +6,10 @@ import com.yuzubaby.app.data.db.entity.BabyCareRecordEntity
 import com.yuzubaby.app.data.repository.RecordRepository
 import com.yuzubaby.app.util.DateUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
@@ -30,6 +32,7 @@ class StatsViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(StatsUiState())
     val state: StateFlow<StatsUiState> = _state
+    private var recordsJob: Job? = null
 
     init {
         loadRecordsForDate(_state.value.selectedDate)
@@ -50,34 +53,35 @@ class StatsViewModel @Inject constructor(
     }
 
     private fun loadRecordsForDate(dateMillis: Long) {
-        viewModelScope.launch {
+        recordsJob?.cancel()
+        recordsJob = viewModelScope.launch {
             val dayStart = DateUtils.startOfDayMillis(dateMillis)
             val dayEnd = DateUtils.endOfDayMillis(dateMillis)
-            val records = recordRepository.getRecordsByDay(dayStart, dayEnd)
+            recordRepository.getRecordsByDayFlow(dayStart, dayEnd).collectLatest { records ->
+                var feed = 0
+                var diaper = 0
+                var sleep = 0.0
+                var bottle = 0.0
 
-            var feed = 0
-            var diaper = 0
-            var sleep = 0.0
-            var bottle = 0.0
-
-            for (r in records) {
-                when (r.type) {
-                    "FEED" -> feed++
-                    "DIAPER" -> diaper++
-                    "SLEEP" -> r.amount?.let { sleep += it }
-                    "BOTTLE" -> r.amount?.let { bottle += it }
+                for (r in records) {
+                    when (r.type) {
+                        "FEED" -> feed++
+                        "DIAPER" -> diaper++
+                        "SLEEP" -> r.amount?.let { sleep += it }
+                        "BOTTLE" -> r.amount?.let { bottle += it }
+                    }
                 }
-            }
 
-            _state.value = StatsUiState(
-                selectedDate = dateMillis,
-                records = records,
-                isToday = DateUtils.isToday(dateMillis),
-                feedCount = feed,
-                diaperCount = diaper,
-                sleepHours = sleep,
-                bottleAmount = bottle
-            )
+                _state.value = StatsUiState(
+                    selectedDate = dateMillis,
+                    records = records,
+                    isToday = DateUtils.isToday(dateMillis),
+                    feedCount = feed,
+                    diaperCount = diaper,
+                    sleepHours = sleep,
+                    bottleAmount = bottle
+                )
+            }
         }
     }
 }

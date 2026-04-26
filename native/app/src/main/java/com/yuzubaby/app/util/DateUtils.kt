@@ -3,6 +3,7 @@ package com.yuzubaby.app.util
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.Period
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -55,19 +56,20 @@ object DateUtils {
     fun computeAge(birthDateMillis: Long): String {
         val birthDate = Instant.ofEpochMilli(birthDateMillis).atZone(zoneId).toLocalDate()
         val today = LocalDate.now(zoneId)
+        val period = Period.between(birthDate, today)
         val totalDays = ChronoUnit.DAYS.between(birthDate, today).toInt()
 
         return when {
             totalDays < 30 -> "${totalDays}天"
             totalDays < 365 -> {
-                val months = ChronoUnit.MONTHS.between(birthDate, today).toInt()
-                val remainDays = totalDays - months * 30
-                if (remainDays > 0) "${months}个月${remainDays}天" else "${months}个月"
+                if (period.months > 0 && period.days > 0) "${period.months}个月${period.days}天"
+                else if (period.months > 0) "${period.months}个月"
+                else "${totalDays}天"
             }
             else -> {
-                val years = ChronoUnit.YEARS.between(birthDate, today).toInt()
-                val remainMonths = ChronoUnit.MONTHS.between(birthDate.plusYears(years.toLong()), today).toInt()
-                if (remainMonths > 0) "${years}岁${remainMonths}个月" else "${years}岁"
+                if (period.years > 0 && period.months > 0) "${period.years}岁${period.months}个月"
+                else if (period.years > 0) "${period.years}岁"
+                else "${period.months}个月"
             }
         }
     }

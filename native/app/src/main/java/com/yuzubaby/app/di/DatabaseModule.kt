@@ -22,7 +22,7 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "yuzu_baby.db"
-        ).build()
+        ).fallbackToDestructiveMigration().build()
     }
 
     @Provides

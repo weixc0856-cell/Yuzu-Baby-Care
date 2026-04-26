@@ -130,8 +130,8 @@ class RecordViewModel @Inject constructor(
                 }
 
                 _state.value = _state.value.copy(isSaving = false, saved = true)
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(isSaving = false, saveError = e.message ?: "保存失败")
+            } catch (e: Throwable) {
+                _state.value = _state.value.copy(isSaving = false, saveError = "${e::class.simpleName}: ${e.message}")
             }
         }
     }

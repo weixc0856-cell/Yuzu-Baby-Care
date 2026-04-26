@@ -45,8 +45,12 @@ fun RecordScreen(
     }
 
     LaunchedEffect(state.saved, state.deleted) {
-        if (state.saved || state.deleted) {
-            navController.popBackStack()
+        try {
+            if (state.saved || state.deleted) {
+                navController.popBackStack()
+            }
+        } catch (_: Exception) {
+            // navigation might fail during rapid state changes
         }
     }
 

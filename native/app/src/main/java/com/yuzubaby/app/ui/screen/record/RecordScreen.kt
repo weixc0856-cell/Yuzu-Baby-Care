@@ -205,6 +205,17 @@ fun RecordScreen(
                     shape = MaterialTheme.shapes.medium
                 )
 
+                // Save error
+                val saveError = state.saveError
+                if (saveError != null) {
+                    Text(
+                        text = saveError,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Save button

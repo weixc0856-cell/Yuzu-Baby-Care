@@ -26,7 +26,8 @@ data class RecordUiState(
     val isSaving: Boolean = false,
     val saved: Boolean = false,
     val deleted: Boolean = false,
-    val showDeleteDialog: Boolean = false
+    val showDeleteDialog: Boolean = false,
+    val saveError: String? = null
 )
 
 @HiltViewModel
@@ -94,41 +95,49 @@ class RecordViewModel @Inject constructor(
         val type = s.recordType ?: return
 
         viewModelScope.launch {
-            _state.value = s.copy(isSaving = true)
-            val now = System.currentTimeMillis()
-            val amount = s.amount.toDoubleOrNull()
+            _state.value = s.copy(isSaving = true, saveError = null)
+            try {
+                val now = System.currentTimeMillis()
+                val amount = s.amount.toDoubleOrNull()
 
-            if (s.isEditing && s.existingRecordId != null) {
-                val existing = recordRepository.getById(s.existingRecordId) ?: return@launch
-                val updated = existing.copy(
-                    type = type.name,
-                    startTime = s.startTime,
-                    endTime = s.endTime,
-                    note = s.note.ifBlank { null },
-                    amount = amount,
-                    diaperType = s.diaperType?.name,
-                    side = s.side?.name,
-                    updatedAt = now
-                )
-                recordRepository.update(updated)
-            } else {
-                val record = BabyCareRecordEntity(
-                    id = java.util.UUID.randomUUID().toString(),
-                    type = type.name,
-                    startTime = s.startTime,
-                    endTime = s.endTime,
-                    note = s.note.ifBlank { null },
-                    amount = amount,
-                    diaperType = s.diaperType?.name,
-                    side = s.side?.name,
-                    createdAt = now,
-                    updatedAt = now
-                )
-                recordRepository.insert(record)
+                if (s.isEditing && s.existingRecordId != null) {
+                    val existing = recordRepository.getById(s.existingRecordId) ?: return@launch
+                    val updated = existing.copy(
+                        type = type.name,
+                        startTime = s.startTime,
+                        endTime = s.endTime,
+                        note = s.note.ifBlank { null },
+                        amount = amount,
+                        diaperType = s.diaperType?.name,
+                        side = s.side?.name,
+                        updatedAt = now
+                    )
+                    recordRepository.update(updated)
+                } else {
+                    val record = BabyCareRecordEntity(
+                        id = java.util.UUID.randomUUID().toString(),
+                        type = type.name,
+                        startTime = s.startTime,
+                        endTime = s.endTime,
+                        note = s.note.ifBlank { null },
+                        amount = amount,
+                        diaperType = s.diaperType?.name,
+                        side = s.side?.name,
+                        createdAt = now,
+                        updatedAt = now
+                    )
+                    recordRepository.insert(record)
+                }
+
+                _state.value = _state.value.copy(isSaving = false, saved = true)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(isSaving = false, saveError = e.message ?: "保存失败")
             }
-
-            _state.value = _state.value.copy(isSaving = false, saved = true)
         }
+    }
+
+    fun clearSaveError() {
+        _state.value = _state.value.copy(saveError = null)
     }
 
     fun showDeleteConfirmation() {

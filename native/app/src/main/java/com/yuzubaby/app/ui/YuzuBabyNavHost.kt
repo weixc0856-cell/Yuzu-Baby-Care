@@ -58,7 +58,7 @@ fun YuzuBabyNavHost(navController: NavHostController) {
 
     Scaffold(
         bottomBar = {
-            NavigationBar(modifier = Modifier.height(56.dp)) {
+            NavigationBar {
                 NavRoute.bottomNavItems.forEach { screen ->
                     val selected = currentDestination?.hierarchy?.any {
                         it.route == screen.route

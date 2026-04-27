@@ -174,11 +174,6 @@ fun RecordScreen(
                 }
 
                 // Start time
-                Text(
-                    text = "时间",
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
-                )
                 DateTimePickerButton(
                     label = "开始时间",
                     millis = state.startTime,

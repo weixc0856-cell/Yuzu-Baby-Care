@@ -249,6 +249,7 @@ class StatsViewModel @Inject constructor(
                 RecordType.BATH.name -> bath++
                 RecordType.PUMP.name -> pump++
                 RecordType.MEDICINE.name -> medicine++
+                RecordType.NOTE.name -> { /* no stat to aggregate */ }
             }
         }
 

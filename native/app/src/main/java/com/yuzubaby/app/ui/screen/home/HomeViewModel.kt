@@ -17,8 +17,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -60,11 +62,28 @@ class HomeViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
+    // Emits every 60s for relative time text updates
     private val timeTick: Flow<Unit> = flow {
         while (true) {
             emit(Unit)
             delay(60_000L)
         }
+    }
+
+    // Emits (todayStart, todayEnd) — only emits when the day actually changes (at midnight)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val dateRange: Flow<Pair<Long, Long>> = combine(
+        timeTick,
+        flowOf(Unit)
+    ) { _, _ ->
+        val now = System.currentTimeMillis()
+        DateUtils.startOfDayMillis(now) to DateUtils.endOfDayMillis(now)
+    }.distinctUntilChanged()
+
+    // Room Flow gated by dateRange — only recreated at midnight, NOT every 60s
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val recordsFlow: Flow<List<BabyCareRecordEntity>> = dateRange.flatMapLatest { (start, end) ->
+        recordRepository.getRecordsByDayFlow(start, end)
     }
 
     private val _snackbarEvent = MutableSharedFlow<SnackbarEvent>(extraBufferCapacity = 3)
@@ -73,30 +92,21 @@ class HomeViewModel @Inject constructor(
     private val _fabSheetVisible = MutableStateFlow(false)
     val fabSheetVisible: StateFlow<Boolean> = _fabSheetVisible
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<HomeUiState> = combine(
         settingsRepository.babyName,
         settingsRepository.birthDate,
+        recordsFlow,
         timeTick
-    ) { name, birthDate, _ ->
-        Pair(name, birthDate)
-    }.flatMapLatest { (name, birthDate) ->
-        val todayStart = DateUtils.startOfDayMillis(System.currentTimeMillis())
-        val todayEnd = DateUtils.endOfDayMillis(System.currentTimeMillis())
-        recordRepository.getRecordsByDayFlow(todayStart, todayEnd)
-            .let { recordsFlow ->
-                combine(recordsFlow, settingsRepository.babyName, settingsRepository.birthDate) { records, _, _ ->
-                    val stats = computeDailyStats(records)
-                    HomeUiState(
-                        babyName = name,
-                        babyBirthDate = birthDate,
-                        todayDate = DateUtils.formatFullDate(System.currentTimeMillis()),
-                        records = records,
-                        stats = stats,
-                        lastFeedAgoText = computeLastFeedAgoText(records)
-                    )
-                }
-            }
+    ) { name, birthDate, records, _ ->
+        val stats = computeDailyStats(records)
+        HomeUiState(
+            babyName = name,
+            babyBirthDate = birthDate,
+            todayDate = DateUtils.formatFullDate(System.currentTimeMillis()),
+            records = records,
+            stats = stats,
+            lastFeedAgoText = computeLastFeedAgoText(records)
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -186,6 +196,7 @@ class HomeViewModel @Inject constructor(
                     RecordType.BATH.name -> bath++
                     RecordType.PUMP.name -> pump++
                     RecordType.MEDICINE.name -> medicine++
+                    RecordType.NOTE.name -> { /* no stat to aggregate */ }
                 }
             }
 

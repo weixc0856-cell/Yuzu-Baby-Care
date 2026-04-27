@@ -8,6 +8,7 @@ import com.yuzubaby.app.data.model.FeedSide
 import com.yuzubaby.app.data.model.RecordType
 import com.yuzubaby.app.data.repository.RecordRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -40,9 +41,12 @@ class RecordViewModel @Inject constructor(
     private val _state = MutableStateFlow(RecordUiState())
     val state: StateFlow<RecordUiState> = _state
 
+    private var loadJob: Job? = null
+
     fun loadRecord(recordId: String?) {
+        loadJob?.cancel()
         if (recordId == null) return
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             val record = recordRepository.getById(recordId) ?: return@launch
             _state.value = RecordUiState(
                 recordType = RecordType.fromName(record.type),
@@ -140,7 +144,11 @@ class RecordViewModel @Inject constructor(
                 }
 
                 if (s.isEditing && s.existingRecordId != null) {
-                    val existing = recordRepository.getById(s.existingRecordId) ?: return@launch
+                    val existing = recordRepository.getById(s.existingRecordId)
+                    if (existing == null) {
+                        _state.value = _state.value.copy(isSaving = false, saveError = "记录已被删除，无法更新")
+                        return@launch
+                    }
                     val updated = existing.copy(
                         type = type.name,
                         startTime = s.startTime,
@@ -201,6 +209,7 @@ class RecordViewModel @Inject constructor(
     }
 
     fun reset() {
+        loadJob?.cancel()
         _state.value = RecordUiState()
     }
 }
